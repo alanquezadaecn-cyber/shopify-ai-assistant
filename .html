@@ -1,0 +1,201 @@
+<style>
+
+#ecn-ai-btn{
+position:fixed;
+bottom:25px;
+right:25px;
+width:60px;
+height:60px;
+background:#E28734;
+border-radius:50%;
+display:flex;
+align-items:center;
+justify-content:center;
+color:white;
+font-size:24px;
+cursor:pointer;
+z-index:9999;
+}
+
+#ecn-ai{
+
+position:fixed;
+bottom:100px;
+right:25px;
+width:420px;
+height:520px;
+background:white;
+border-radius:10px;
+box-shadow:0 20px 40px rgba(0,0,0,.2);
+display:none;
+flex-direction:column;
+font-family:Arial;
+
+}
+
+#ecn-chat{
+
+flex:1;
+overflow:auto;
+padding:15px;
+font-size:14px;
+
+}
+
+#ecn-input{
+
+display:flex;
+border-top:1px solid #eee;
+
+}
+
+#ecn-input input{
+
+flex:1;
+border:none;
+padding:10px;
+
+}
+
+#ecn-input button{
+
+background:#E28734;
+border:none;
+color:white;
+padding:10px;
+
+}
+
+.product{
+
+border:1px solid #eee;
+padding:10px;
+margin-top:10px;
+border-radius:8px;
+
+}
+
+</style>
+
+<div id="ecn-ai-btn">🤖</div>
+
+<div id="ecn-ai">
+
+<div id="ecn-chat"></div>
+
+<div id="ecn-input">
+<input id="ecn-q" placeholder="Describe lo que necesitas...">
+<button onclick="ask()">➤</button>
+</div>
+
+</div>
+
+<script>
+
+let catalog=[]
+
+document.getElementById("ecn-ai-btn").onclick=function(){
+
+let box=document.getElementById("ecn-ai")
+
+box.style.display=box.style.display==="flex"?"none":"flex"
+
+if(!catalog.length){
+
+loadCatalog()
+
+}
+
+}
+
+async function loadCatalog(){
+
+let res = await fetch("http://TU_SERVIDOR:3000/catalog")
+
+catalog = await res.json()
+
+bot("He analizado "+catalog.length+" productos.")
+
+bot("¿Qué necesitas medir o detectar?")
+
+}
+
+function bot(t){
+
+let chat=document.getElementById("ecn-chat")
+
+chat.innerHTML+=`<div>${t}</div>`
+
+chat.scrollTop=chat.scrollHeight
+
+}
+
+function user(t){
+
+let chat=document.getElementById("ecn-chat")
+
+chat.innerHTML+=`<div style="text-align:right">${t}</div>`
+
+}
+
+function ask(){
+
+let q=document.getElementById("ecn-q").value.toLowerCase()
+
+user(q)
+
+search(q)
+
+}
+
+function clean(html){
+
+let div=document.createElement("div")
+
+div.innerHTML=html
+
+return div.textContent || ""
+
+}
+
+function search(q){
+
+let results=catalog.filter(p=>{
+
+let text=
+
+p.title.toLowerCase()+
+clean(p.description).toLowerCase()+
+p.vendor.toLowerCase()
+
+return text.includes(q)
+
+})
+
+if(!results.length){
+
+bot("No encontré coincidencias técnicas.")
+
+return
+
+}
+
+results.slice(0,3).forEach(p=>{
+
+bot(
+
+`<div class="product">
+
+<b><a href="/products/${p.handle}" target="_blank">${p.title}</a></b>
+
+<div>$${p.price}</div>
+
+</div>`
+
+)
+
+})
+
+}
+
+</script>
